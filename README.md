@@ -47,15 +47,33 @@ query
 
 仓库首版只接受 ZIP 上传，不接受服务器直接 `git clone URL`，以避免 SSRF、凭据泄漏和任意 Git Hook/大仓库资源攻击。
 
-## 本地启动
+## 运行方式
 
-推荐从独立子项目目录安装：
+项目的正式运行和服务器部署方式是 Docker Compose。Docker 会构建 Vue 前端和 Python 后端，宿主机不需要安装 Python、Node.js 或 uv。
+
+`uv` 只用于不启动 Docker 时的本地开发、调试和测试。
+
+## 本地开发（uv）
+
+本地 Python 环境统一由 [uv](https://docs.astral.sh/uv/) 管理，不需要手动执行 `python -m venv`、激活虚拟环境或使用 `pip install`。`uv sync` 会根据 `pyproject.toml` 和 `uv.lock` 自动创建 `.venv` 并安装依赖。
+
+安装 uv：
+
+```bash
+# Linux / macOS
+curl -LsSf https://astral.sh/uv/install.sh | sh
+```
+
+```powershell
+# Windows PowerShell
+powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+```
+
+同步项目及开发依赖：
 
 ```bash
 cd rag_server
-python -m venv .venv
-source .venv/bin/activate
-pip install -e ".[dev]"
+uv sync --extra dev --locked
 cp .env.example .env
 ```
 
@@ -63,11 +81,15 @@ Windows PowerShell：
 
 ```powershell
 cd rag_server
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-pip install -e ".[dev]"
+uv sync --extra dev --locked
 Copy-Item .env.example .env
 ```
+
+常用命令说明：
+
+- `uv sync --extra dev --locked`：严格按照 `uv.lock` 创建或更新 `.venv`，并安装测试依赖；
+- `uv run <命令>`：在项目虚拟环境中执行命令，无需手动激活 `.venv`；
+- 修改 `pyproject.toml` 中的依赖后运行 `uv lock`，再运行 `uv sync --extra dev`。
 
 编辑 `.env`，至少配置：
 
@@ -97,15 +119,23 @@ RAG_VISION_API_KEY=...
 RAG_VISION_BASE_URL=...
 ```
 
-启动：
+编辑完 `.env` 后启动本地后端：
 
 ```bash
-uvicorn rag_server.api:app --host 0.0.0.0 --port 8000 --workers 1
+uv run uvicorn rag_server.api:app --host 0.0.0.0 --port 8000 --workers 1
 ```
 
-Swagger UI 位于 `http://localhost:8000/docs`。
+也可以使用项目中定义的命令：
+
+```bash
+uv run rag-server
+```
+
+本地服务地址为 `http://localhost:8000`，Swagger UI 位于 `http://localhost:8000/docs`。
 
 ## Docker 部署
+
+Docker Compose 是本项目推荐的正式启动方式。镜像构建过程会自动执行前端依赖安装、Vue 生产构建和 Python 后端依赖安装；服务器不需要另外安装 uv。
 
 ```bash
 cd rag_server
@@ -311,7 +341,7 @@ RAG_SEMANTIC_OVERLAP_UNITS=1
 ## 测试
 
 ```bash
-pytest
+uv run pytest
 ```
 
 ## 常见启动问题
